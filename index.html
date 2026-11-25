@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
+<meta charset="UTF-8" /><meta name="MSRAI_Label_c3feb43e-95d4-42a1-ae97-85d136991a95_AI_Disclosure" content="Made with AI">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
 <meta name="mobile-web-app-capable" content="yes"/>
 <meta name="apple-mobile-web-app-capable" content="yes"/>
@@ -601,8 +601,8 @@ var currentEmailFileId=null;
 var currentEditFileId=null;
 var currentChecklistFileId=null;
 var currentLogFileId=null;
-var calYear=2026;
-var calMonth=9; // October (0-indexed)
+var calYear=new Date().getFullYear();
+var calMonth=new Date().getMonth(); // current month (0-indexed)
 var chartRevenue=null,chartWorkload=null,chartPipeline=null;
 var draggedId=null;
 
@@ -1300,7 +1300,7 @@ closings[day].push(f);
 for(var i=0;i<startDow;i++){var blank=document.createElement('div');blank.className='cal-day opacity-30';grid.appendChild(blank)}
 for(var d=1;d<=lastDay;d++){
 var cell=document.createElement('div');cell.className='cal-day';
-var isToday=(calYear===2026&&calMonth===9&&d===1);
+var _now=new Date();var isToday=(calYear===_now.getFullYear()&&calMonth===_now.getMonth()&&d===_now.getDate());
 if(isToday)cell.classList.add('today');
 var num=document.createElement('div');num.className='text-xs font-bold mb-1';num.style.color='var(--text-primary)';num.textContent=d;
 cell.appendChild(num);
@@ -2440,6 +2440,39 @@ window.addEventListener('load',function(){
     });
   }
   setTimeout(loadSDK, 3000);
+})();
+</script>
+<script>
+/* v18.43 — per-column CSV download */
+(function(){
+  function q(v){v=(v==null?'':String(v));return '"'+v.replace(/"/g,'""')+'"';}
+  function colCSV(stId){
+    var st=(STATUSES.filter(function(s){return s.id===stId;})[0]||{label:stId});
+    var field=stId==='col-req'?'reqDate':'closingDate';
+    var files=appData.filter(function(f){return f.status===stId;}).slice()
+      .sort(function(a,b){return String(a[field]||'9999').localeCompare(String(b[field]||'9999'));});
+    if(!files.length){showToast('No files in '+st.label);return;}
+    var h=['File Number','Client Name','Address','Type','Price','Fee','Lawyer','Clerk','Req Date','Closing Date','Status','Priority','Invoice','Direction','Notes'];
+    var rows=[h.map(q).join(',')];
+    files.forEach(function(f){rows.push([f.fileNumber,f.clientName,f.address,f.type,f.price,f.fee,f.lawyer,f.clerk||'Unassigned',f.reqDate,f.closingDate,st.label,f.priority,f.invoiceStatus,f.direction,f.notes].map(q).join(','));});
+    var name='kss_'+st.label.toLowerCase().replace(/[^a-z0-9]+/g,'_').replace(/^_|_$/g,'')+'_'+todayStr()+'.csv';
+    downloadFile(name,'\ufeff'+rows.join('\r\n'),'text/csv');
+    showToast(files.length+' '+st.label+' files downloaded');
+  }
+  window.kssDownloadColumn=colCSV;
+  function addButtons(){
+    STATUSES.forEach(function(st){
+      var sb=document.getElementById('sort-btn-'+st.id);
+      if(!sb||document.getElementById('dl-btn-'+st.id))return;
+      var b=document.createElement('button');
+      b.id='dl-btn-'+st.id;b.type='button';b.className='no-print';b.textContent='\u2B07';
+      b.title='Download '+st.label+' files (CSV)';
+      b.style.cssText='margin-left:4px;font-size:.7rem;font-weight:700;padding:1px 6px;border-radius:4px;border:1px solid rgba(255,255,255,.4);background:rgba(255,255,255,.15);color:#fff;cursor:pointer';
+      b.addEventListener('click',function(e){e.stopPropagation();colCSV(st.id);});
+      sb.parentNode.insertBefore(b,sb.nextSibling);
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addButtons);else addButtons();
 })();
 </script>
 </body>
