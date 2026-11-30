@@ -405,6 +405,21 @@ body.tab-matters-active{overflow:hidden}
     </div>
     <div data-id="196"><label data-id="197" class="text-xs font-semibold block mb-1" style="color:var(--text-muted)">Notes</label><textarea data-id="198" id="ef-notes-v5w6x" rows="3"></textarea></div>
 
+<!-- v18.44: Fees & Disbursements -->
+<div style="margin-top:1rem;border-top:1px solid var(--border);padding-top:1rem">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem;cursor:pointer" id="ef-fees-toggle">
+    <label class="text-xs font-semibold" style="color:var(--text-muted);cursor:pointer">&#128176; FEES &amp; DISBURSEMENTS <span id="ef-fees-arrow">&#9656;</span></label>
+    <span id="ef-fees-total" style="font-size:.78rem;font-weight:700;color:var(--text-main)"></span>
+  </div>
+  <div id="ef-fees-body" style="display:none">
+    <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.4rem;font-size:.78rem;color:var(--text-muted)">HST rate (%) <input id="ef-fees-hst" type="number" step="0.01" min="0" style="width:5rem;font-size:.8rem"/>
+      <button type="button" id="ef-fees-csv" style="margin-left:auto;background:var(--tmid);color:#fff;border:none;border-radius:.375rem;padding:.25rem .6rem;cursor:pointer;font-size:.75rem;font-weight:600">&#11015; Download</button></div>
+    <div style="max-height:260px;overflow-y:auto;border:1px solid var(--border);border-radius:.375rem;background:var(--bg-col)">
+      <table style="width:100%;font-size:.78rem;border-collapse:collapse"><thead><tr style="position:sticky;top:0;background:var(--bg-col)"><th style="text-align:left;padding:.3rem">Item</th><th style="padding:.3rem">HST</th><th style="text-align:right;padding:.3rem">Amount $</th><th style="text-align:right;padding:.3rem">Total $</th></tr></thead><tbody id="ef-fees-rows"></tbody></table>
+    </div>
+  </div>
+</div>
+
 <!-- V18.6: Checklist Task Manager in Edit Form -->
 <div style="margin-top:1rem;border-top:1px solid var(--border);padding-top:1rem">
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem">
@@ -845,6 +860,7 @@ var einv=$('ef-invstatus-v19');if(einv)einv.value=f?f.invoiceStatus||'unpaid':'u
 var eno=$('ef-notes-v5w6x');if(eno)eno.value=f?f.notes:'';
 currentEditFileId=fileId||null;
 renderEditChecklist(f);
+if(window.kssRenderFees)kssRenderFees(f);
 openModal('modal-edit-g1h2');
 }
 function saveFile(e){
@@ -873,6 +889,7 @@ f.fee=$('ef-fee-s3t4u').value.trim();
 f.direction=$('ef-direction-v19')?$('ef-direction-v19').value:'received';
 f.invoiceStatus=$('ef-invstatus-v19')?$('ef-invstatus-v19').value:'unpaid';
 f.notes=$('ef-notes-v5w6x').value.trim();
+if(window.kssReadFees)f.fees=kssReadFees();
 if(isNew){
 if(f.checklist.length===0&&CHECKLIST_TEMPLATES[f.type]){f.checklist=CHECKLIST_TEMPLATES[f.type].map(function(l){return{id:uuid(),text:l,done:false}})}
 addActivity(f,'File created');
@@ -2473,6 +2490,35 @@ window.addEventListener('load',function(){
     });
   }
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',addButtons);else addButtons();
+})();
+</script>
+<script>
+/* v18.44 — Fees & Disbursements (from Realti Account to Client template) */
+(function(){
+var ITEMS=[['Legal Fee – Purchase (professional services)',1],['Legal Fee – Sale (professional services)',1],['Misc Fees',1],['Municipal Search Fees',0],['Registration Fees',0],['Title Insurance Fees',0],['LDD Related Fees',1],['Land Transfer Tax',0],['Municipal LTT',0],['Administration Fee',1],['Title Search Fees',1],['Conveyancing Costs',1],['Courier',1],['Delivery Charges',1],['Fax Charges',1],['Long Distance',1],['Mileage',1],['Photocopies',1],['Postage',1],['Registration of Financing Change',0],['Status Certificate (Condo)',0],['Status Certificate (Corporation)',0]];
+function el(id){return document.getElementById(id)}
+function money(n){return '$'+(Math.round(n*100)/100).toLocaleString('en-CA',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function calc(){var r=parseFloat(el('ef-fees-hst').value)||0,sub=0,tax=0;
+ document.querySelectorAll('#ef-fees-rows tr').forEach(function(tr){var amt=parseFloat(tr.querySelector('.fee-amt').value)||0,h=tr.querySelector('.fee-hst').checked?amt*r/100:0;sub+=amt;tax+=h;tr.querySelector('.fee-tot').textContent=amt?money(amt+h):''});
+ el('ef-fees-total').textContent=sub?('Total '+money(sub+tax)+' (HST '+money(tax)+')'):'';return{sub:sub,tax:tax}}
+window.kssRenderFees=function(f){var d=(f&&f.fees)||{},saved={};(d.items||[]).forEach(function(i){saved[i.name]=i});
+ el('ef-fees-hst').value=d.hstRate!=null?d.hstRate:13;var tb=el('ef-fees-rows');tb.innerHTML='';
+ ITEMS.forEach(function(it){var s=saved[it[0]]||{},tr=document.createElement('tr');tr.style.borderTop='1px solid var(--border)';
+  tr.innerHTML='<td style="padding:.25rem .3rem"></td><td style="text-align:center"><input type="checkbox" class="fee-hst"></td><td style="text-align:right;padding:.2rem"><input type="number" step="0.01" min="0" class="fee-amt" style="width:6.5rem;text-align:right;font-size:.78rem"></td><td class="fee-tot" style="text-align:right;padding:.25rem .3rem"></td>';
+  tr.children[0].textContent=it[0];tr.querySelector('.fee-hst').checked=s.hst!=null?s.hst:!!it[1];tr.querySelector('.fee-amt').value=s.amount||'';tb.appendChild(tr)});
+ el('ef-fees-body').style.display='none';el('ef-fees-arrow').innerHTML='&#9656;';calc()};
+window.kssReadFees=function(){var items=[];document.querySelectorAll('#ef-fees-rows tr').forEach(function(tr){var a=tr.querySelector('.fee-amt').value;items.push({name:tr.children[0].textContent,hst:tr.querySelector('.fee-hst').checked,amount:a?parseFloat(a):''})});
+ var t=calc();return{hstRate:parseFloat(el('ef-fees-hst').value)||0,items:items,subtotal:t.sub,hst:t.tax,total:t.sub+t.tax}};
+document.addEventListener('input',function(e){if(e.target.closest&&e.target.closest('#ef-fees-body'))calc()});
+document.addEventListener('change',function(e){if(e.target.closest&&e.target.closest('#ef-fees-body'))calc()});
+document.addEventListener('click',function(e){
+ if(e.target.closest('#ef-fees-toggle')){var b=el('ef-fees-body'),o=b.style.display==='none';b.style.display=o?'block':'none';el('ef-fees-arrow').innerHTML=o?'&#9662;':'&#9656;'}
+ if(e.target.closest('#ef-fees-csv')){var d=kssReadFees(),fn=(el('ef-filenum-q1r2').value||'file').trim(),cl=(el('ef-client-s3t4').value||'').trim(),q=function(v){return '"'+String(v).replace(/"/g,'""')+'"'};
+  var rows=[['File',fn],['Client',cl],[],['Item','HST Applies','Amount','HST','Total']];
+  d.items.forEach(function(i){if(i.amount!==''){var h=i.hst?i.amount*d.hstRate/100:0;rows.push([i.name,i.hst?'Yes':'No',i.amount.toFixed(2),h.toFixed(2),(i.amount+h).toFixed(2)])}});
+  rows.push([],['Subtotal','','',' ',d.subtotal.toFixed(2)],['HST ('+d.hstRate+'%)','','','',d.hst.toFixed(2)],['Total','','','',d.total.toFixed(2)]);
+  downloadFile('Fees_'+fn.replace(/[^\w-]+/g,'_')+'.csv',rows.map(function(r){return r.map(q).join(',')}).join('\n'),'text/csv')}
+});
 })();
 </script>
 </body>
