@@ -413,7 +413,7 @@ body.tab-matters-active{overflow:hidden}
   </div>
   <div id="ef-fees-body" style="display:none">
     <div style="display:flex;align-items:center;gap:.5rem;margin-bottom:.4rem;font-size:.78rem;color:var(--text-muted)">HST rate (%) <input id="ef-fees-hst" type="number" step="0.01" min="0" style="width:5rem;font-size:.8rem"/>
-      <button type="button" id="ef-fees-csv" style="margin-left:auto;background:var(--tmid);color:#fff;border:none;border-radius:.375rem;padding:.25rem .6rem;cursor:pointer;font-size:.75rem;font-weight:600">&#11015; Download</button></div>
+      <button type="button" id="ef-fees-csv" style="margin-left:auto;background:var(--tmid);color:#fff;border:none;border-radius:.375rem;padding:.25rem .6rem;cursor:pointer;font-size:.75rem;font-weight:600">&#11015; Word</button></div>
     <div style="max-height:260px;overflow-y:auto;border:1px solid var(--border);border-radius:.375rem;background:var(--bg-col)">
       <table style="width:100%;font-size:.78rem;border-collapse:collapse"><thead><tr style="position:sticky;top:0;background:var(--bg-col)"><th style="text-align:left;padding:.3rem">Item</th><th style="padding:.3rem">HST</th><th style="text-align:right;padding:.3rem">Amount $</th><th style="text-align:right;padding:.3rem">Total $</th></tr></thead><tbody id="ef-fees-rows"></tbody></table>
     </div>
@@ -2514,10 +2514,15 @@ document.addEventListener('change',function(e){if(e.target.closest&&e.target.clo
 document.addEventListener('click',function(e){
  if(e.target.closest('#ef-fees-toggle')){var b=el('ef-fees-body'),o=b.style.display==='none';b.style.display=o?'block':'none';el('ef-fees-arrow').innerHTML=o?'&#9662;':'&#9656;'}
  if(e.target.closest('#ef-fees-csv')){var d=kssReadFees(),fn=(el('ef-filenum-q1r2').value||'file').trim(),cl=(el('ef-client-s3t4').value||'').trim(),q=function(v){return '"'+String(v).replace(/"/g,'""')+'"'};
-  var rows=[['File',fn],['Client',cl],[],['Item','HST Applies','Amount','HST','Total']];
-  d.items.forEach(function(i){if(i.amount!==''){var h=i.hst?i.amount*d.hstRate/100:0;rows.push([i.name,i.hst?'Yes':'No',i.amount.toFixed(2),h.toFixed(2),(i.amount+h).toFixed(2)])}});
-  rows.push([],['Subtotal','','',' ',d.subtotal.toFixed(2)],['HST ('+d.hstRate+'%)','','','',d.hst.toFixed(2)],['Total','','','',d.total.toFixed(2)]);
-  downloadFile('Fees_'+fn.replace(/[^\w-]+/g,'_')+'.csv',rows.map(function(r){return r.map(q).join(',')}).join('\n'),'text/csv')}
+  var esc=function(v){return String(v).replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c]})},m=function(n){return '$'+n.toLocaleString('en-CA',{minimumFractionDigits:2,maximumFractionDigits:2})},td='border:1px solid #999;padding:4px 8px;';
+  var body='';d.items.forEach(function(i){if(i.amount!==''){var h=i.hst?i.amount*d.hstRate/100:0;body+='<tr><td style="'+td+'">'+esc(i.name)+'</td><td style="'+td+'text-align:center">'+(i.hst?'Yes':'No')+'</td><td style="'+td+'text-align:right">'+m(i.amount)+'</td><td style="'+td+'text-align:right">'+m(h)+'</td><td style="'+td+'text-align:right">'+m(i.amount+h)+'</td></tr>'}});
+  if(!body)body='<tr><td colspan="5" style="'+td+'">No amounts entered</td></tr>';
+  var tot=function(l,v){return '<tr><td colspan="4" style="'+td+'text-align:right;font-weight:bold">'+l+'</td><td style="'+td+'text-align:right;font-weight:bold">'+m(v)+'</td></tr>'};
+  var doc='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>Fees</title></head><body style="font-family:Calibri,Arial;font-size:11pt">'+
+   '<h2 style="color:#1F3A5F">Statement of Fees &amp; Disbursements</h2><p><b>File:</b> '+esc(fn)+'<br><b>Client:</b> '+esc(cl)+'<br><b>Address:</b> '+esc((el('ef-address-u5v6')||{}).value||'')+'<br><b>Date:</b> '+new Date().toLocaleDateString('en-CA')+'</p>'+
+   '<table style="border-collapse:collapse;width:100%"><tr style="background:#1F3A5F;color:#fff"><th style="'+td+'text-align:left">Item</th><th style="'+td+'">HST</th><th style="'+td+'">Amount</th><th style="'+td+'">HST</th><th style="'+td+'">Total</th></tr>'+body+
+   tot('Subtotal',d.subtotal)+tot('HST ('+d.hstRate+'%)',d.hst)+tot('Total',d.total)+'</table></body></html>';
+  downloadFile('Fees_'+fn.replace(/[^\w-]+/g,'_')+'.doc','\ufeff'+doc,'application/msword')}
 });
 })();
 </script>
