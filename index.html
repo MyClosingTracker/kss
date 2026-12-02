@@ -2551,5 +2551,29 @@ document.addEventListener('click',function(e){
 });
 })();
 </script>
+<script>
+/* v18.47 — add new lawyers from the Lawyer dropdown */
+(function(){
+var KEY='kss_lawyers_extra',ADD='__add_lawyer__';
+function extra(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}}
+function addName(n){n=(n||'').trim();if(!n)return'';var low=n.toLowerCase(),hit=LAWYERS.filter(function(l){return l.toLowerCase()===low})[0];if(hit)return hit;LAWYERS.push(n);return n}
+function fill(sel,keepAdd){if(!sel)return;var have={};Array.prototype.forEach.call(sel.options,function(o){have[o.value||o.textContent]=1});
+ var addOpt=sel.querySelector('option[value="'+ADD+'"]');
+ LAWYERS.forEach(function(l){if(!have[l]){var o=document.createElement('option');o.value=l;o.textContent=l;if(addOpt)sel.insertBefore(o,addOpt);else sel.appendChild(o)}});
+ if(keepAdd&&!addOpt){var a=document.createElement('option');a.value=ADD;a.textContent='+ Add new lawyer…';sel.appendChild(a)}}
+function sync(){extra().forEach(addName);(typeof appData!=='undefined'?appData:[]).forEach(function(f){if(f&&f.lawyer)addName(f.lawyer)});
+ fill(document.getElementById('ef-lawyer-a1b2c'),true);fill(document.getElementById('filter-lawyer-s1t2'));fill(document.getElementById('report-lawyer-v18'))}
+window.kssSyncLawyers=sync;
+var rk=window.renderKanban;if(typeof rk==='function'){window.renderKanban=function(){var r=rk.apply(this,arguments);try{sync()}catch(e){}return r};try{renderKanban=window.renderKanban}catch(e){}}
+var sel=document.getElementById('ef-lawyer-a1b2c'),prev='';
+if(sel){sel.addEventListener('focus',function(){prev=sel.value});sel.addEventListener('mousedown',function(){if(sel.value!==ADD)prev=sel.value});
+ sel.addEventListener('change',function(){if(sel.value!==ADD){prev=sel.value;return}
+  var n=prompt('New lawyer\u2019s full name:');n=addName(n);
+  if(!n){sel.value=prev;return}
+  var ex=extra();if(ex.indexOf(n)<0&&!ex.some(function(x){return x.toLowerCase()===n.toLowerCase()})){ex.push(n);localStorage.setItem(KEY,JSON.stringify(ex))}
+  sync();sel.value=n;prev=n;if(window.showToast)showToast('Lawyer added: '+n)})}
+sync();
+})();
+</script>
 </body>
 </html>
