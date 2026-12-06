@@ -257,6 +257,8 @@ body.tab-matters-active{overflow:hidden}
 <label data-id="42" id="hm-restore-c5d6">📂 Restore Data<input data-id="43" type="file" accept=".json" id="restore-input-e7f8" style="display:none"/></label>
 <label data-id="45" title="Import fees, direction & invoice status from CSV">📥 Import CSV<input type="file" accept=".csv" style="display:none" id="csv-file-input-v1910"/></label>
 <button data-id="44" id="hm-print-g9h0">🖨 Save as PDF</button>
+<button id="hm-manage-v18-48" style="background:linear-gradient(135deg,#0f766e,#115e59);color:#fff;border:none;border-radius:.5rem;padding:.45rem .9rem;cursor:pointer;font-weight:600;font-size:.82rem;width:100%;text-align:left;margin-bottom:.4rem">&#9881;&#65039; Checklists &amp; Lists</button>
+<button id="hm-digest-v18-48" style="background:linear-gradient(135deg,#b45309,#92400e);color:#fff;border:none;border-radius:.5rem;padding:.45rem .9rem;cursor:pointer;font-weight:600;font-size:.82rem;width:100%;text-align:left;margin-bottom:.4rem">&#9728;&#65039; Daily Digest</button>
 <button id="hm-report-v18" style="background:linear-gradient(135deg,#7c3aed,#6d28d9);color:#fff;border:none;border-radius:.5rem;padding:.45rem .9rem;cursor:pointer;font-weight:600;font-size:.82rem;width:100%;text-align:left">&#128196; PDF Report Generator</button>
 <button id="hm-save-close" onclick="kssSaveAndClose(this)" style="background:linear-gradient(135deg,#0b3d3f,#0d7377);color:#fff;border:none;border-radius:.5rem;padding:.45rem .9rem;cursor:pointer;font-weight:600;font-size:.82rem;width:100%;text-align:left;margin-top:4px">☁ Save and Close</button>
 </div>
@@ -405,6 +407,16 @@ body.tab-matters-active{overflow:hidden}
     </div>
     <div data-id="196"><label data-id="197" class="text-xs font-semibold block mb-1" style="color:var(--text-muted)">Notes</label><textarea data-id="198" id="ef-notes-v5w6x" rows="3"></textarea></div>
 
+<!-- v18.48: Key dates -->
+<div style="margin-top:1rem;border-top:1px solid var(--border);padding-top:1rem">
+  <label class="text-xs font-semibold" style="color:var(--text-muted)">&#128197; KEY DATES</label>
+  <div class="grid grid-cols-2 gap-3" style="margin-top:.4rem">
+    <div><label class="text-xs block mb-1" style="color:var(--text-muted)">Mortgage instructions due</label><input type="date" id="ef-kd-mi" class="w-full"/></div>
+    <div><label class="text-xs block mb-1" style="color:var(--text-muted)">Client signing appointment</label><input type="date" id="ef-kd-sign" class="w-full"/></div>
+    <div><label class="text-xs block mb-1" style="color:var(--text-muted)">Funds due from client</label><input type="date" id="ef-kd-funds" class="w-full"/></div>
+    <div><label class="text-xs block mb-1" style="color:var(--text-muted)">Title insurance ordered by</label><input type="date" id="ef-kd-ti" class="w-full"/></div>
+  </div>
+</div>
 <!-- v18.44: Fees & Disbursements -->
 <div style="margin-top:1rem;border-top:1px solid var(--border);padding-top:1rem">
   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:.5rem;cursor:pointer" id="ef-fees-toggle">
@@ -861,6 +873,7 @@ var eno=$('ef-notes-v5w6x');if(eno)eno.value=f?f.notes:'';
 currentEditFileId=fileId||null;
 renderEditChecklist(f);
 if(window.kssRenderFees)kssRenderFees(f);
+if(window.kssOpenExtras)kssOpenExtras(f);
 openModal('modal-edit-g1h2');
 }
 function saveFile(e){
@@ -890,6 +903,7 @@ f.direction=$('ef-direction-v19')?$('ef-direction-v19').value:'received';
 f.invoiceStatus=$('ef-invstatus-v19')?$('ef-invstatus-v19').value:'unpaid';
 f.notes=$('ef-notes-v5w6x').value.trim();
 if(window.kssReadFees)f.fees=kssReadFees();
+if(window.kssReadKeyDates)f.keyDates=kssReadKeyDates();
 if(isNew){
 if(f.checklist.length===0&&CHECKLIST_TEMPLATES[f.type]){f.checklist=CHECKLIST_TEMPLATES[f.type].map(function(l){return{id:uuid(),text:l,done:false}})}
 addActivity(f,'File created');
@@ -2556,7 +2570,7 @@ document.addEventListener('click',function(e){
 (function(){
 var KEY='kss_lawyers_extra',ADD='__add_lawyer__';
 function extra(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){return[]}}
-function addName(n){n=(n||'').trim();if(!n)return'';var low=n.toLowerCase(),hit=LAWYERS.filter(function(l){return l.toLowerCase()===low})[0];if(hit)return hit;LAWYERS.push(n);return n}
+function addName(n){n=(n||'').trim();if(!n)return'';if(window.kssHidden&&kssHidden('lawyers').indexOf(n)>=0)return '';var low=n.toLowerCase(),hit=LAWYERS.filter(function(l){return l.toLowerCase()===low})[0];if(hit)return hit;LAWYERS.push(n);return n}
 function fill(sel,keepAdd){if(!sel)return;var have={};Array.prototype.forEach.call(sel.options,function(o){have[o.value||o.textContent]=1});
  var addOpt=sel.querySelector('option[value="'+ADD+'"]');
  LAWYERS.forEach(function(l){if(!have[l]){var o=document.createElement('option');o.value=l;o.textContent=l;if(addOpt)sel.insertBefore(o,addOpt);else sel.appendChild(o)}});
@@ -2574,6 +2588,150 @@ if(sel){sel.addEventListener('focus',function(){prev=sel.value});sel.addEventLis
   sync();sel.value=n;prev=n;if(window.showToast)showToast('Lawyer added: '+n)})}
 sync();
 })();
+</script>
+<script>
+/* v18.48 — Key dates, Daily digest, Checklists & Lists manager */
+(function(){
+function el(id){return document.getElementById(id)}
+function esc(v){return String(v==null?'':v).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function ls(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}}
+function lsSet(k,v){localStorage.setItem(k,JSON.stringify(v))}
+var KD=[['mi','Mortgage instructions due'],['sign','Client signing'],['funds','Funds due'],['ti','Title insurance order']];
+window.kssHidden=function(kind){return ls('kss_hidden_'+kind,[])};
+
+/* ---------- saved checklist templates & clerks ---------- */
+var savedT=ls('kss_checklist_templates',null);if(savedT)Object.keys(savedT).forEach(function(k){CHECKLIST_TEMPLATES[k]=savedT[k]});
+ls('kss_clerks_extra',[]).forEach(function(c){if(CLERKS.indexOf(c)<0)CLERKS.push(c)});
+function clerkSelects(){var hid=kssHidden('clerks');
+ [el('ef-clerk-d3e4f'),el('filter-clerk-y7z8')].forEach(function(sel){if(!sel)return;var have={};
+  Array.prototype.slice.call(sel.options).forEach(function(o){var v=o.value||o.textContent;if(o.value&&o.value!=='Unassigned'&&hid.indexOf(v)>=0&&sel.value!==v)o.remove();else have[v]=1});
+  CLERKS.forEach(function(c){if(!have[c]&&hid.indexOf(c)<0){var o=document.createElement('option');o.value=c;o.textContent=c;sel.appendChild(o)}})})}
+function lawyerHideOpts(){var hid=kssHidden('lawyers');['ef-lawyer-a1b2c','filter-lawyer-s1t2','report-lawyer-v18'].forEach(function(id){var sel=el(id);if(!sel)return;
+ Array.prototype.slice.call(sel.options).forEach(function(o){if(o.value&&hid.indexOf(o.value)>=0&&sel.value!==o.value)o.remove()})})}
+function ensureOpt(sel,v){if(!sel||!v)return;var ok=Array.prototype.some.call(sel.options,function(o){return (o.value||o.textContent)===v});
+ if(!ok){var o=document.createElement('option');o.value=v;o.textContent=v;var add=sel.querySelector('option[value="__add_lawyer__"]');add?sel.insertBefore(o,add):sel.appendChild(o)}sel.value=v}
+function refreshLists(){var hid=kssHidden('lawyers');for(var i=LAWYERS.length-1;i>=0;i--)if(hid.indexOf(LAWYERS[i])>=0)LAWYERS.splice(i,1);
+ if(window.kssSyncLawyers)kssSyncLawyers();lawyerHideOpts();clerkSelects()}
+
+/* ---------- edit form: key dates + keep current lawyer/clerk visible ---------- */
+window.kssOpenExtras=function(f){var k=(f&&f.keyDates)||{};KD.forEach(function(d){var i=el('ef-kd-'+d[0]);if(i)i.value=k[d[0]]||''});
+ refreshLists();if(f){ensureOpt(el('ef-lawyer-a1b2c'),f.lawyer);ensureOpt(el('ef-clerk-d3e4f'),f.clerk)}};
+window.kssReadKeyDates=function(){var k={};KD.forEach(function(d){var i=el('ef-kd-'+d[0]);k[d[0]]=i?i.value:''});return k};
+
+/* ---------- key dates in red banner ---------- */
+function upcoming(from,to){var out=[];appData.forEach(function(f){if(f.status==='col-closed')return;
+ if(f.status==='col-req'&&f.reqDate)out.push({f:f,d:f.reqDate,what:'Requisition'});
+ if(f.closingDate)out.push({f:f,d:f.closingDate,what:'Closing'});
+ var k=f.keyDates||{};KD.forEach(function(x){if(k[x[0]])out.push({f:f,d:k[x[0]],what:x[1]})})});
+ return out.filter(function(o){var n=daysBetween(from,o.d);return n>=0&&n<=to}).sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:0})}
+var rcb=renderCountdownBanner;
+renderCountdownBanner=function(){rcb();var banner=el('countdown-banner-v18'),items=el('countdown-items-v18');if(!banner||!items||!window.appData)return;
+ var t=todayStr();upcoming(t,2).forEach(function(o){var n=daysBetween(t,o.d);
+  var p=document.createElement('span');p.className='cd-pill';p.title='Click to open file';
+  p.textContent=o.f.fileNumber+' — '+o.f.clientName+' ('+o.what+' '+(n===0?'🔴 TODAY':n===1?'🟠 TOMORROW':'🟡 in 2 days')+')';
+  p.onclick=function(){openEditModal(o.f.id)};
+  if(o.what!=='Closing'&&o.what!=='Requisition'){items.appendChild(p);banner.style.display='block'}})};
+var rk=renderKanban;renderKanban=function(){var r=rk.apply(this,arguments);try{renderCountdownBanner();refreshLists()}catch(e){}return r};
+
+/* ---------- modal helper ---------- */
+function modal(id,title,inner){var m=el(id);if(!m){m=document.createElement('div');m.className='modal-overlay';m.id=id;document.body.appendChild(m);
+ m.addEventListener('click',function(e){if(e.target===m)m.classList.remove('active')})}
+ m.innerHTML='<div class="modal-box" style="max-width:720px;max-height:88vh;overflow-y:auto"><div class="flex items-center justify-between mb-4"><h3 class="font-display text-lg">'+title+'</h3><button type="button" class="p-1 rounded hover:bg-gray-200 kss-x" style="color:var(--text-muted)">✕</button></div>'+inner+'</div>';
+ m.querySelector('.kss-x').onclick=function(){m.classList.remove('active')};closeAllModals();m.classList.add('active');return m}
+var BTN='background:var(--tmid);color:#fff;border:none;border-radius:.375rem;padding:.3rem .7rem;cursor:pointer;font-size:.78rem;font-weight:600';
+var GH='background:transparent;border:1px solid var(--border);border-radius:.375rem;padding:.2rem .5rem;cursor:pointer;font-size:.75rem;color:var(--text-main)';
+
+/* ---------- Daily digest ---------- */
+function digestHTML(){var t=todayStr(),list=upcoming(t,7),od=[];
+ appData.forEach(function(f){if(f.status==='col-closed')return;var d=f.status==='col-req'?f.reqDate:f.closingDate;if(d&&daysBetween(t,d)<0)od.push({f:f,d:d})});
+ var row=function(o,lbl){var n=daysBetween(t,o.d);return '<tr style="border-top:1px solid var(--border);cursor:pointer" data-open="'+o.f.id+'"><td style="padding:.3rem">'+fmtDate(o.d)+'</td><td style="padding:.3rem">'+(lbl||o.what)+'</td><td style="padding:.3rem">'+esc(o.f.fileNumber)+' — '+esc(o.f.clientName)+'</td><td style="padding:.3rem">'+esc(o.f.lawyer||'')+(o.f.clerk?' / '+esc(o.f.clerk):'')+'</td><td style="padding:.3rem;text-align:right">'+(n===0?'Today':n<0?(-n)+'d overdue':'in '+n+'d')+'</td></tr>'};
+ var tbl=function(rows){return rows?'<table style="width:100%;font-size:.8rem;border-collapse:collapse">'+rows+'</table>':'<p style="font-size:.8rem;color:var(--text-muted)">Nothing here.</p>'};
+ return '<p style="font-size:.82rem;color:var(--text-muted);margin-bottom:.6rem">'+new Date().toLocaleDateString('en-CA',{weekday:'long',year:'numeric',month:'long',day:'numeric'})+'</p>'+
+  '<h4 style="font-weight:700;margin:.4rem 0">🔴 Overdue ('+od.length+')</h4>'+tbl(od.map(function(o){return row(o,o.f.status==='col-req'?'Requisition':'Closing')}).join(''))+
+  '<h4 style="font-weight:700;margin:.8rem 0 .4rem">📅 Next 7 days ('+list.length+')</h4>'+tbl(list.map(function(o){return row(o)}).join(''))}
+function digestText(){var t=todayStr(),L=['KSS Matterkey — Daily Digest '+t,''];
+ upcoming(t,7).forEach(function(o){L.push(o.d+'  '+o.what+'  '+o.f.fileNumber+' — '+o.f.clientName+(o.f.lawyer?' ('+o.f.lawyer+')':''))});
+ if(L.length===2)L.push('Nothing due in the next 7 days.');return L.join('\n')}
+function openDigest(){var m=modal('modal-digest-v1848','☀️ Daily Digest',digestHTML()+'<div style="display:flex;gap:.5rem;justify-content:flex-end;margin-top:1rem"><label style="font-size:.75rem;color:var(--text-muted);margin-right:auto;display:flex;align-items:center;gap:.3rem"><input type="checkbox" id="dg-auto" '+(ls('kss_digest_auto',true)?'checked':'')+'> Show automatically once a day</label><button type="button" id="dg-copy" style="'+GH+'">Copy</button><button type="button" id="dg-mail" style="'+BTN+'">✉ Email it</button></div>');
+ m.querySelectorAll('[data-open]').forEach(function(r){r.onclick=function(){m.classList.remove('active');openEditModal(r.getAttribute('data-open'))}});
+ el('dg-auto').onchange=function(){lsSet('kss_digest_auto',this.checked)};
+ el('dg-copy').onclick=function(){navigator.clipboard&&navigator.clipboard.writeText(digestText());showToast('Digest copied')};
+ el('dg-mail').onclick=function(){location.href='mailto:?subject='+encodeURIComponent('KSS Daily Digest '+todayStr())+'&body='+encodeURIComponent(digestText())}}
+document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#hm-digest-v18-48,#hm-manage-v18-48');if(!b)return;
+ var h=el('hamburger-menu-e9r0');if(h)h.classList.remove('open');b.id==='hm-digest-v18-48'?openDigest():openManage()});
+setTimeout(function(){if(ls('kss_digest_auto',true)&&localStorage.getItem('kss_digest_last')!==todayStr()&&appData.length){localStorage.setItem('kss_digest_last',todayStr());openDigest()}},2500);
+
+/* ---------- Checklists & Lists manager ---------- */
+var mtab='Purchase';
+function openManage(){var types=Object.keys(CHECKLIST_TEMPLATES);if(types.indexOf(mtab)<0)mtab=types[0];
+ var tabs=types.map(function(t){return '<button type="button" data-tab="'+esc(t)+'" style="'+(t===mtab?BTN:GH)+';margin:0 .3rem .3rem 0">'+esc(t)+'</button>'}).join('');
+ var items=CHECKLIST_TEMPLATES[mtab].map(function(x,i){return '<div style="display:flex;gap:.3rem;margin-bottom:.25rem"><input class="w-full ct-item" value="'+esc(x)+'" style="font-size:.8rem"><button type="button" data-up="'+i+'" style="'+GH+'">↑</button><button type="button" data-del="'+i+'" style="'+GH+'">✕</button></div>'}).join('');
+ var people=function(kind,arr){var hid=kssHidden(kind);return arr.map(function(n){var h=hid.indexOf(n)>=0;return '<div style="display:flex;align-items:center;gap:.4rem;padding:.2rem 0;border-bottom:1px solid var(--border);font-size:.8rem'+(h?';opacity:.5':'')+'"><span style="flex:1">'+esc(n)+(h?' (removed)':'')+'</span><button type="button" data-ren="'+kind+'" data-name="'+esc(n)+'" style="'+GH+'">Rename</button><button type="button" data-hide="'+kind+'" data-name="'+esc(n)+'" style="'+GH+'">'+(h?'Restore':'Remove')+'</button></div>'}).join('')};
+ var allL=LAWYERS.concat(kssHidden('lawyers').filter(function(n){return LAWYERS.indexOf(n)<0}));
+ var allC=CLERKS.slice();
+ var m=modal('modal-manage-v1848','⚙️ Checklists & Lists',
+  '<h4 style="font-weight:700;margin-bottom:.3rem">Checklist templates</h4><p style="font-size:.75rem;color:var(--text-muted);margin-bottom:.5rem">Used for new files of each type. Existing files keep their checklists.</p>'+tabs+
+  '<div id="ct-list" style="margin-top:.4rem">'+items+'</div><div style="display:flex;gap:.4rem;margin-top:.3rem"><button type="button" id="ct-add" style="'+GH+'">+ Add task</button><button type="button" id="ct-save" style="'+BTN+'">Save checklist</button></div>'+
+  '<div class="grid grid-cols-2 gap-4" style="margin-top:1.2rem"><div><h4 style="font-weight:700;margin-bottom:.3rem">Lawyers</h4>'+people('lawyers',allL)+'</div><div><h4 style="font-weight:700;margin-bottom:.3rem">Clerks</h4>'+people('clerks',allC)+'<button type="button" id="cl-add" style="'+GH+';margin-top:.4rem">+ Add clerk</button></div></div>'+
+  '<p style="font-size:.72rem;color:var(--text-muted);margin-top:.8rem">Removing a name only hides it from the dropdowns; files already assigned keep it. Renaming updates every file that uses the name.</p>');
+ function readItems(){return Array.prototype.map.call(m.querySelectorAll('.ct-item'),function(i){return i.value.trim()}).filter(Boolean)}
+ m.querySelectorAll('[data-tab]').forEach(function(b){b.onclick=function(){mtab=b.getAttribute('data-tab');openManage()}});
+ m.querySelectorAll('[data-del]').forEach(function(b){b.onclick=function(){var a=readItems();CHECKLIST_TEMPLATES[mtab]=a.filter(function(x,i){return i!=b.getAttribute('data-del')});openManage()}});
+ m.querySelectorAll('[data-up]').forEach(function(b){b.onclick=function(){var a=readItems(),i=+b.getAttribute('data-up');if(i>0){var t=a[i];a[i]=a[i-1];a[i-1]=t}CHECKLIST_TEMPLATES[mtab]=a;openManage()}});
+ el('ct-add').onclick=function(){var a=readItems();a.push('New task');CHECKLIST_TEMPLATES[mtab]=a;openManage();var all=m.querySelectorAll('.ct-item');var last=all[all.length-1];if(last){last.select();last.focus()}};
+ el('ct-save').onclick=function(){CHECKLIST_TEMPLATES[mtab]=readItems();var s=ls('kss_checklist_templates',{});s[mtab]=CHECKLIST_TEMPLATES[mtab];lsSet('kss_checklist_templates',s);showToast(mtab+' checklist saved')};
+ el('cl-add').onclick=function(){var n=(prompt('New clerk\u2019s name:')||'').trim();if(!n)return;if(CLERKS.indexOf(n)<0){CLERKS.push(n);var x=ls('kss_clerks_extra',[]);x.push(n);lsSet('kss_clerks_extra',x)}refreshLists();openManage()};
+ m.querySelectorAll('[data-hide]').forEach(function(b){b.onclick=function(){var k=b.getAttribute('data-hide'),n=b.getAttribute('data-name'),h=kssHidden(k),i=h.indexOf(n);
+  if(i>=0){h.splice(i,1);lsSet('kss_hidden_'+k,h);if(k==='lawyers'&&LAWYERS.indexOf(n)<0)LAWYERS.push(n)}else{h.push(n);lsSet('kss_hidden_'+k,h)}
+  refreshLists();if(k==='lawyers'&&i>=0&&window.kssSyncLawyers)kssSyncLawyers();openManage()}});
+ m.querySelectorAll('[data-ren]').forEach(function(b){b.onclick=function(){var k=b.getAttribute('data-ren'),o=b.getAttribute('data-name'),n=(prompt('Rename "'+o+'" to:',o)||'').trim();if(!n||n===o)return;
+  var fld=k==='lawyers'?'lawyer':'clerk',cnt=appData.filter(function(f){return f[fld]===o}).length;
+  if(cnt&&!confirm('Update '+cnt+' file(s) from "'+o+'" to "'+n+'"?'))return;
+  appData.forEach(function(f){if(f[fld]===o){f[fld]=n;if(window.addActivity)addActivity(f,(k==='lawyers'?'Lawyer':'Clerk')+' renamed: '+o+' → '+n)}});
+  var arr=k==='lawyers'?LAWYERS:CLERKS,j=arr.indexOf(o);if(j>=0)arr[j]=n;else arr.push(n);
+  var ex=ls(k==='lawyers'?'kss_lawyers_extra':'kss_clerks_extra',[]),ei=ex.indexOf(o);if(ei>=0)ex[ei]=n;else ex.push(n);lsSet(k==='lawyers'?'kss_lawyers_extra':'kss_clerks_extra',ex);
+  var h=kssHidden(k);h.push(o);lsSet('kss_hidden_'+k,h);
+  ['ef-lawyer-a1b2c','filter-lawyer-s1t2','report-lawyer-v18','ef-clerk-d3e4f','filter-clerk-y7z8'].forEach(function(id){var s=el(id);if(s)Array.prototype.slice.call(s.options).forEach(function(op){if(op.value===o)op.remove()})});
+  saveData();renderKanban();showToast('Renamed to '+n+(cnt?' on '+cnt+' file(s)':''));openManage()}});
+}
+refreshLists();try{renderCountdownBanner()}catch(e){}
+})();
+
+</script>
+<script>
+/* v18.49 — more bulk actions */
+(function(){
+var bar=document.getElementById('bulk-bar-v18');if(!bar)return;
+var cancel=document.getElementById('bulk-cancel-v18');
+var S='background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:.375rem;padding:.3rem .6rem;font-size:.8rem;font-weight:600;cursor:pointer';
+var wrap=document.createElement('span');wrap.style.cssText='display:inline-flex;gap:.4rem;align-items:center;flex-wrap:wrap';
+wrap.innerHTML='<select id="bk-lawyer" title="Reassign lawyer"></select><select id="bk-clerk" title="Reassign clerk"></select>'+
+ '<select id="bk-pri" title="Set priority"><option value="">Priority…</option><option>Normal</option><option>High</option><option>Urgent</option></select>'+
+ '<button type="button" id="bk-all" style="'+S+'">Select all shown</button><button type="button" id="bk-csv" style="'+S+'">⬇ CSV</button>';
+bar.insertBefore(wrap,cancel);bar.style.flexWrap='wrap';bar.style.maxWidth='95vw';
+function fillSel(id,first,arr){var s=document.getElementById(id);s.innerHTML='<option value="">'+first+'</option>';var hid=window.kssHidden?kssHidden(id==='bk-lawyer'?'lawyers':'clerks'):[];
+ if(id==='bk-clerk'){var u=document.createElement('option');u.value='__none__';u.textContent='Unassigned';s.appendChild(u)}
+ arr.forEach(function(n){if(hid.indexOf(n)>=0)return;var o=document.createElement('option');o.value=n;o.textContent=n;s.appendChild(o)})}
+function refill(){fillSel('bk-lawyer','Lawyer…',LAWYERS);fillSel('bk-clerk','Clerk…',CLERKS)}
+refill();
+function sel(){return bulkSelected.map(getFile).filter(Boolean)}
+function apply(field,val,label){var fs=sel();if(!fs.length){showToast('No files selected');return}
+ if(!confirm('Set '+label+' to "'+(val||'Unassigned')+'" on '+fs.length+' file(s)?'))return;
+ fs.forEach(function(f){if(f[field]!==val){addActivity(f,label+': '+(f[field]||'—')+' → '+(val||'Unassigned'));f[field]=val}});
+ saveData();renderKanban();showToast(label+' updated on '+fs.length+' file(s)')}
+document.getElementById('bk-lawyer').onchange=function(){var v=this.value;this.value='';if(v)apply('lawyer',v,'Lawyer')};
+document.getElementById('bk-clerk').onchange=function(){var v=this.value;this.value='';if(v)apply('clerk',v==='__none__'?'':v,'Clerk')};
+document.getElementById('bk-pri').onchange=function(){var v=this.value;this.value='';if(v)apply('priority',v,'Priority')};
+document.getElementById('bk-all').onclick=function(){document.querySelectorAll('.matter-card').forEach(function(c){if(c.offsetParent===null)return;var id=c.dataset.id;if(id&&bulkSelected.indexOf(id)<0)bulkSelected.push(id);var cb=c.querySelector('.bulk-check');if(cb)cb.checked=true});updateBulkBar()};
+document.getElementById('bk-csv').onclick=function(){var fs=sel();if(!fs.length){showToast('No files selected');return}
+ var lab={};(window.STATUSES||[]).forEach(function(s){lab[s.id]=s.label||s.name||s.id});
+ var q=function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'};
+ var rows=[['File #','Client','Address','Type','Status','Lawyer','Clerk','Priority','Req Date','Closing Date','Price','Notes']];
+ fs.forEach(function(f){rows.push([f.fileNumber,f.clientName,f.address,f.type,lab[f.status]||f.status,f.lawyer,f.clerk,f.priority,f.reqDate,f.closingDate,f.price,f.notes])});
+ downloadFile('KSS_selected_files_'+todayStr()+'.csv','\ufeff'+rows.map(function(r){return r.map(q).join(',')}).join('\r\n'),'text/csv')};
+var ub=updateBulkBar;updateBulkBar=function(){ub.apply(this,arguments);refill()};
+})();
+
 </script>
 </body>
 </html>
